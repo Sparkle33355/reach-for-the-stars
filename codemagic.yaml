@@ -31,10 +31,11 @@ workflows:
       vars:
         # No secrets needed for the unsigned test build.
         PACKAGE_NAME: "Reach for the Stars"
-    triggering_events:
-      - push
-      - tag
-      - pull_request
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: '*'
     scripts:
       - name: Install JavaScript packages
         script: |
@@ -87,9 +88,11 @@ workflows:
   #       xcode: latest
   #       node: 20
   #       cocoapods: default
-  #     triggering_events:
-  #       - push
-  #       - tag
+  #     triggering:
+  #       events:
+  #         - push
+  #       branch_patterns:
+  #         - pattern: '*'
   #     scripts:
   #       - name: Install JavaScript packages
   #         script: |
