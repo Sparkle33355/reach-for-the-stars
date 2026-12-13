@@ -1,0 +1,114 @@
+# Codemagic build file for "Reach for the Stars"
+#
+# WHAT THIS DOES:
+#   Every time you upload new files to GitHub, Codemagic automatically
+#   builds the iPhone app on a rented Mac in the cloud.
+#
+# NOTE: This project does NOT include the ios/ folder. The build makes
+#   it fresh every time (npx cap add ios), so the files you upload are
+#   only the game, the icon pictures, and these small text files.
+#
+# RIGHT NOW (no Apple Developer account yet):
+#   The build below is an UNSIGNED test build. It only checks that the
+#   app compiles with no errors. It does NOT make a file you can install
+#   on a phone or send to Apple. That is on purpose -- you cannot make
+#   an installable iPhone app without an Apple Developer account.
+#
+# LATER (after you pay $99 for the Apple Developer account):
+#   Uncomment the "signed release build" section further down, and fill
+#   in the signing details in Codemagic's settings (see README.md).
+#   Do NOT type any certificate numbers or passwords into this file.
+
+workflows:
+  ios-debug-build:
+    name: iOS debug build (no signing yet)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      node: 20
+      cocoapods: default
+      vars:
+        # No secrets needed for the unsigned test build.
+        PACKAGE_NAME: "Reach for the Stars"
+    triggering_events:
+      - push
+      - tag
+      - pull_request
+    scripts:
+      - name: Install JavaScript packages
+        script: |
+          npm ci
+
+      - name: Make the iPhone project and copy the game into it
+        script: |
+          # There is no ios/ folder in the repo on purpose -- it is
+          # made fresh here so the upload stays small and simple.
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Make the app icon and splash screen
+        script: |
+          npx @capacitor/assets generate
+
+      - name: Build the app (unsigned, just to prove it compiles)
+        script: |
+          # CODE_SIGNING_ALLOWED=NO means: do not try to sign the app.
+          # This build only proves the code compiles. It cannot be
+          # installed on a phone and cannot go to the App Store.
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+    artifacts:
+      - build/ios/**/*.app
+
+  # ------------------------------------------------------------------
+  # SIGNED RELEASE BUILD -- FOR LATER, AFTER YOU HAVE AN APPLE
+  # DEVELOPER ACCOUNT ($99/year). KEEP THIS COMMENTED OUT UNTIL THEN.
+  #
+  # To turn it on:
+  #   1. Remove the "#" at the start of every line in this section.
+  #   2. In Codemagic, open your app's settings and set up code signing
+  #      (Codemagic can do this automatically with your Apple ID once
+  #      you have a Developer account -- see README.md step 5).
+  #   3. Push the file to GitHub again. Codemagic will build a real
+  #      .ipa file you can send to Apple for review.
+  #
+  #   ios-release-build:
+  #     name: iOS release build (signed, for the App Store)
+  #     max_build_duration: 60
+  #     instance_type: mac_mini_m2
+  #     environment:
+  #       xcode: latest
+  #       node: 20
+  #       cocoapods: default
+  #     triggering_events:
+  #       - push
+  #       - tag
+  #     scripts:
+  #       - name: Install JavaScript packages
+  #         script: |
+  #           npm ci
+  #       - name: Make the iPhone project and copy the game into it
+  #         script: |
+  #           npx cap add ios
+  #           npx cap sync ios
+  #       - name: Make the app icon and splash screen
+  #         script: |
+  #           npx @capacitor/assets generate
+  #       - name: Build a signed .ipa for the App Store
+  #         script: |
+  #           # Codemagic fills in your signing certificates from its
+  #           # settings -- nothing secret is written in this file.
+  #           xcode-project build-ipa \
+  #             --workspace ios/App/App.xcworkspace \
+  #             --scheme App
+  #     artifacts:
+  #       - build/ios/ipa/*.ipa
+  #       - /tmp/xcodebuild_logs/*.log
+  # ------------------------------------------------------------------
