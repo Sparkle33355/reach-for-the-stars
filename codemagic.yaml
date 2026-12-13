@@ -46,6 +46,12 @@ workflows:
           # There is no ios/ folder in the repo on purpose -- it is
           # made fresh here so the upload stays small and simple.
           npx cap add ios
+          # The Mac's Xcode only supports iOS 15 and newer, but the
+          # fresh project says 14.0. Raise it to 15.0 in the Podfile
+          # (which sets it for the Capacitor parts) and in the app
+          # project itself, before installing the pods.
+          sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj
           npx cap sync ios
 
       - name: Make the app icon and splash screen
@@ -63,6 +69,7 @@ workflows:
             -configuration Debug \
             -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             build
 
     artifacts:
@@ -100,6 +107,8 @@ workflows:
   #       - name: Make the iPhone project and copy the game into it
   #         script: |
   #           npx cap add ios
+  #           sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" ios/App/Podfile
+  #           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj
   #           npx cap sync ios
   #       - name: Make the app icon and splash screen
   #         script: |
